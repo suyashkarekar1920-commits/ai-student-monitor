@@ -1,4 +1,7 @@
 // api/coach.js
+// Rule-based study coach. No external APIs, works without billing.
+// Deploy to Vercel at project root: /api/coach
+
 export default async function handler(req, res) {
   try {
     if (req.method !== "POST") {
@@ -6,50 +9,39 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: "Only POST allowed" })
     }
 
-    const apiKey = process.env.OPENAI_API_KEY
-    if (!apiKey) {
-      console.error("OPENAI_API_KEY missing in environment")
-      return res.status(500).json({ error: "Server missing OpenAI API key" })
-    }
-
     const { focusPercent = 0, recentTrend = [], tasksSummary = "", sessionSeconds = 0 } = req.body || {}
 
-    const prompt = `You are a friendly study coach. Current focus: ${Math.round(focusPercent)}%. Recent: ${recentTrend.slice(-10).map(n => Math.round(n)).join(", ")}. Session secs: ${Math.round(sessionSeconds)}. Tasks: ${tasksSummary || "none"}.
-Give a 1-2 sentence motivational message and one micro-action. Keep to <=50 words.`
+    // Safety: coerce to number and clamp
+    const fp = Math.max(0, Math.min(100, Number(focusPercent) || 0))
 
-    // Use global fetch (Node 18+ in Vercel)
-    const openaiResp = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "gpt-3.5-turbo",
-        messages: [
-          { role: "system", content: "You are a concise, encouraging study coach." },
-          { role: "user", content: prompt }
-        ],
-        max_tokens: 120,
-        temperature: 0.6
-      })
-    })
+    // Construct a compact explanation of context (short)
+    const recent = (Array.isArray(recentTrend) ? recentTrend.slice(-6).map(n => Math.round(n)) : []).join(", ")
+    const minutes = Math.floor(Number(sessionSeconds || 0) / 60)
 
-    if (!openaiResp.ok) {
-      const t = await openaiResp.text().catch(()=>"<no-body>")
-      console.error("OpenAI non-OK:", openaiResp.status, t)
-      return res.status(502).json({ error: "OpenAI API error", status: openaiResp.status, detail: t })
+    // Rule-based messaging logic (tweak messages if you want)
+    let message = ""
+    if (fp >= 85) {
+      message = `🔥 Awesome focus (${fp}%) — keep this momentum! Try to finish one short task (5–10 min).`
+    } else if (fp >= 60) {
+      message = `👍 You're doing well (${fp}%). Keep attention for a bit longer — remove one small distraction (phone or tab).`
+    } else if (fp >= 35) {
+      message = `⚠️ Focus is drifting (${fp}%). Take a 2-minute breathing break, then return and aim for one clear task.`
+    } else {
+      message = `⏸️ Low focus (${fp}%). Step away for 3–5 minutes, stretch, and come back refreshed.`
     }
 
-    const openaiJson = await openaiResp.json().catch(e => {
-      console.error("OpenAI JSON parse error:", e)
-      return null
-    })
-    const message = openaiJson?.choices?.[0]?.message?.content || openaiJson?.choices?.[0]?.text || "Keep up the good work!"
+    // Optionally add context hint (small, only if available)
+    const contextParts = []
+    if (recent) contextParts.push(`Recent: ${recent}`)
+    if (minutes) contextParts.push(`Session: ${minutes} min`)
+    if (tasksSummary) contextParts.push(`Tasks: ${tasksSummary.slice(0,80)}`)
 
-    return res.status(200).json({ coach: message.trim() })
+    const context = contextParts.length ? ` (${contextParts.join(" · ")})` : ""
+    const final = `${message}${context}`.trim()
+
+    return res.status(200).json({ coach: final })
   } catch (err) {
-    console.error("Unhandled coach handler error:", err)
+    console.error("Rule-coach error:", err)
     return res.status(500).json({ error: String(err) })
   }
 }
