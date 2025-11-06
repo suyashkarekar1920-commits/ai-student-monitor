@@ -94,7 +94,7 @@ AI Coach: Awesome focus! Keep up this momentum 🔥
 
 ---
 
-## 📷 Screenshots (add yours here)
+## 📷 Screenshots 
 
 | Feature | Screenshot |
 |----------|-------------|
@@ -102,7 +102,6 @@ AI Coach: Awesome focus! Keep up this momentum 🔥
 | Focus Detection | ![Focus Detection](screenshots/focus.png) |
 | Focus Chart | ![Chart](screenshots/chart.png) |
 
-*(Create a `screenshots/` folder and upload your own images)*
 
 ---
 
