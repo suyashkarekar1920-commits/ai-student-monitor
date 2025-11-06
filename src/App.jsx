@@ -15,8 +15,8 @@ export default function App() {
     <div className="container">
       <div className="header">
         <div>
-          <div className="title">AI Student Monitor & Productivity Coach — MVP</div>
-          <div className="small">Deadline demo-ready: Nov 9 — follow the 5-day plan</div>
+          <div className="title">AI Student Monitor & Productivity Coach </div>
+          <div className="small">By <strong>Suyash Karekar</strong></div>
         </div>
         <div style={{marginLeft:'auto', textAlign:'right'}}>
           <div className="small">Focus</div>
@@ -58,7 +58,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        
+
         {/* Rule-based Coach */}
         <div style={{ marginTop: 14 }}>
           <CoachPanel focus={focusPercent} faceDetected={faceDetected} />
@@ -84,5 +84,6 @@ export default function App() {
         </div>
       </div>
     </div>
+    
   )
 }
