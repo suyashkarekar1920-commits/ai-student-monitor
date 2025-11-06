@@ -1,17 +1,14 @@
+// src/CoachPanel.jsx
 import React, { useEffect, useState } from "react"
 
-/**
- * Simple rule-based focus coach.
- *  - receives focus (0..100) and faceDetected (bool)
- *  - updates message every few seconds based on state
- */
-
-export default function CoachPanel({ focus, faceDetected }) {
+export default function CoachPanel({ focus, faceDetected, coachTextFromAI }) {
+  // coachTextFromAI: string from server (may be empty during startup)
   const [message, setMessage] = useState("Let's start your study session 💪")
   const [level, setLevel] = useState("neutral") // 'good','warn','alert'
 
+  // rule-based fallback message (fast)
   useEffect(() => {
-    const msgLogic = () => {
+    const ruleMessage = (() => {
       if (!faceDetected) {
         setLevel("alert")
         return "I can’t see you — please return to your desk 📷"
@@ -26,19 +23,15 @@ export default function CoachPanel({ focus, faceDetected }) {
       }
       setLevel("alert")
       return "Focus is dropping — take a 2-min break, then get back 💡"
+    })()
+
+    // prefer AI message when available; if not, use rule-based
+    if (coachTextFromAI && coachTextFromAI.trim().length > 0) {
+      setMessage(coachTextFromAI)
+    } else {
+      setMessage(ruleMessage)
     }
-    const newMsg = msgLogic()
-    setMessage(newMsg)
-  }, [focus, faceDetected])
-
-  useEffect(() => {
-  if (focus < 40 && faceDetected) {
-    const audio = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg")
-    audio.volume = 0.3
-    audio.play().catch(() => {})
-  }
-}, [focus, faceDetected])
-
+  }, [focus, faceDetected, coachTextFromAI])
 
   const colorMap = {
     good: "#22c55e",
